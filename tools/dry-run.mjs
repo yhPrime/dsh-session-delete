@@ -293,8 +293,8 @@ async function main() {
     // The client half no longer touches `workspaces`: the Host half owns the
     // registry work now that the whole delete is one request.
     check(
-      JSON.stringify(client.inject) === JSON.stringify(['slots', 'locale']),
-      'cordis inject is slots/locale',
+      JSON.stringify(client.inject) === JSON.stringify(['slots', 'locale', 'contextMenus']),
+      'cordis inject is slots/locale/contextMenus',
       JSON.stringify(client.inject),
     )
 
@@ -341,10 +341,10 @@ async function main() {
     for (const slot of ['sidebar.workspaces.session.menu.item', 'shell.overlay']) {
       check(injections.includes(slot), `waits for the ${slot} slot`)
     }
-    check(injections.includes('settings.section') === false, 'no settings page is registered any more')
+    check(injections.includes('settings.section') === true, 'the archived-workspaces settings section is registered')
 
     const bySlot = Object.fromEntries(registrations.map(({ meta, component }) => [meta.name, { meta, component }]))
-    check(registrations.length === 2, 'registers exactly two slots', String(registrations.length))
+    check(registrations.length === 3, 'registers exactly three slots', String(registrations.length))
     const menu = bySlot['sidebar.workspaces.session.menu.item']
     check(menu !== undefined && menu.meta.id === NAME, 'menu row uses the package-namespaced id', menu?.meta.id)
     check(menu !== undefined && menu.meta.order === 500, 'menu row sits after the shipped rows', String(menu?.meta.order))
