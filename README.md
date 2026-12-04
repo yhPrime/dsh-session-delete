@@ -13,6 +13,7 @@
 - ✅ 工作区「⋯」菜单里的「归档工作空间…」（`order: 200`，夹在官方「重命名」100 与「删除」300 之间），复用官方归档图标
 - ✅ 归档只隐藏整组：工作区注册、目录、会话日志、置顶/排序都不动；归档清单存在 `~/.dsh/storages/dsh-session-delete/archived-workspaces.json`
 - ✅ 设置页「已归档工作区」可一键恢复；归档后也可在提示里直接撤销
+- ✅ 向模型注册 `workspace_archive` 工具（`list` / `archive` / `unarchive`），与 UI 共用同一份归档清单；**不注入上下文、不组装提示词**
 - ✅ 二次确认对话框挂在官方 `shell.overlay` 浮层（遮罩、Esc、焦点自己管，不随菜单卸载）
 - ✅ 中文/英文跟随界面语言（同一套字典，键集合经测试校验一致）
 - ✅ 不替换任何官方 UI：只用自己的包名命名空间 id 往官方槽位里加
@@ -51,6 +52,32 @@
 - 若归档的是**父工作区**，它下面的子工作区会一起被隐藏（v1 语义）；恢复父组时一起回来。
 - 工作区若当前没渲染出组头（例如侧栏未加载），清单仍会记录；等组头出现后自动隐藏。
 - 卸载插件不会删任何工作区；清单文件留在 DSH home，重装后仍可读。
+
+## 模型接口（v1.3.2）
+
+插件在宿主提供 `tools` 服务时注册一个工具，方便 Agent 直接管理归档；**不注入 system prompt、不组装上下文、不占用会话上下文**，只有模型主动调用时才执行。没有 `tools` 服务的旧宿主会跳过注册，其余功能不受影响。
+
+工具名：`workspace_archive`
+
+| 参数 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `action` | `list` \| `archive` \| `unarchive` | 是 | `list` 只读；`archive`/`unarchive` 写归档清单 |
+| `workspaceId` | string | archive/unarchive 必填 | 工作区 id；`list` 时忽略 |
+
+返回是有界的 JSON（`additionalProperties: true`）：
+
+- `list`：`{ ok, action:"list", workspaces:[{id,title,path,archived,sessions}], count, archivedCount }`
+- `archive`：`{ ok, action:"archive", workspace:{workspaceId,title,path,archivedAt}, archivedCount }`
+- `unarchive`：`{ ok, action:"unarchive", removed, archivedCount }`
+- 失败：`{ ok:false, error }`，不抛异常给模型。
+
+模型调用示例：
+
+```json
+{ "action": "archive", "workspaceId": "ws-xxxx" }
+```
+
+边界与 UI 侧一致：只写 `storages/dsh-session-delete/archived-workspaces.json`，**不删除工作区、目录、会话或日志**；已打开页面通过 focus/可见性/15 秒轮询同步，刷新页面可立即看到结果。
 
 ## 平台
 
@@ -106,7 +133,7 @@
 node tools/dry-run.mjs [--scratch <dir>] [--composition <module-list>] [--keep]
 ```
 
-在系统临时目录里搭一个暂存 profile 跑 **98 项检查**，最后断言**真实 Harness 家目录一字未动**（包括逐个比对真实会话日志目录）。覆盖：安装形态、发布契约、`dsh.client.inject ∩ 组合`、classic-script 编译、客户端 `apply()` 与三处注册（会话菜单、工作区菜单、设置页）、菜单行有/无 `sessionId` 的渲染、官方 `MenuItemButton` 的 `onSelect` 契约、有序删除流程、工作区归档账本与三条路由（列表/归档/恢复、非法 id 拒绝）、以及宿主半体的**定位/删除/回滚/隔离**。
+在系统临时目录里搭一个暂存 profile 跑 **105 项检查**，最后断言**真实 Harness 家目录一字未动**（包括逐个比对真实会话日志目录）。覆盖：安装形态、发布契约、`dsh.client.inject ∩ 组合`、classic-script 编译、客户端 `apply()` 与三处注册（会话菜单、工作区菜单、设置页）、菜单行有/无 `sessionId` 的渲染、官方 `MenuItemButton` 的 `onSelect` 契约、有序删除流程、工作区归档账本与三条路由（列表/归档/恢复、非法 id 拒绝）、模型工具 `workspace_archive` 的注册/列表/归档/恢复、以及宿主半体的**定位/删除/回滚/隔离**。
 
 > 回收站在 dry run 里是**可注入的 stand-in**：它把字节**搬走**而不是交给系统回收站，所以 dry run **绝不会往你的回收站放任何东西**。真实回收站路径由一次单独的一次性目录探针验证（见提交历史）。
 
