@@ -31,7 +31,7 @@
 
 **失败是回滚，不是半途状态。** 第 3 步失败就什么都不摘、并把第 2 步的归档撤销，会话的可见性回到原样。**没有「直接永久删除」的兜底**——回收站拒绝时静默抹掉用户日志，不是这个插件该做的决定。
 
-## 归档工作空间（v1.3.0）
+## 归档工作空间（v1.3.1）
 
 **归档不是删除，也不是「删工作区」。** 它只做一件事：把侧栏里的整个工作区组藏起来；注册还在、目录还在、会话仍归这个工作区，恢复后原位出现。
 
@@ -41,6 +41,8 @@
 | 2 | 写入归档清单 | `~/.dsh/storages/dsh-session-delete/archived-workspaces.json`，字段 `workspaceId / title / path / archivedAt` |
 | 3 | 客户端隐藏整组 | 按 `data-row-key="workspace:<id>"` 找到组头，向上找 `groupSection` 祖先，设 `display:none`；`MutationObserver` 在 React 重渲染后重放 |
 | 4 | 恢复 | 设置 →「已归档工作区」→「恢复工作区」，或归档提示里的「撤销」；只删清单项并移除隐藏样式 |
+
+菜单项图标复用官方 `contextMenu.icon` 的 `workspace.archive` / `workspace.unarchive`，与「归档会话」同款。
 
 **边界（如实说）：**
 
