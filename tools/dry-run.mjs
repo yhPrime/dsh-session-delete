@@ -499,6 +499,58 @@ async function main() {
     check(applied.has(path), `${path} registered`)
   }
 
+  // The model surface is additive: no `tools` service on this fake Host, so
+  // apply() must not add an effect. Register the tool directly to prove the
+  // definition and the bounded `list` answer.
+  const registeredTools = []
+  const toolCtx = {
+    tools: {
+      register: (definition) => {
+        registeredTools.push(definition)
+        return () => {}
+      },
+    },
+    get: () => undefined,
+  }
+  try {
+    hostHalf.__test__.registerWorkspaceTools(toolCtx)
+    const tool = registeredTools[0]
+    check(tool?.name === 'workspace_archive', 'workspace_archive tool is registered')
+    check(typeof tool?.execute === 'function', 'workspace_archive has execute()')
+    const listed = await tool.execute({ action: 'list' })
+    check(listed.ok === true && listed.count === 0 && listed.archivedCount === 0, 'workspace_archive list is bounded and empty')
+  } catch (error) {
+    fail('workspace_archive registers', String(error?.message ?? error))
+  }
+
+  // The same tool, with a registry row: archive -> list shows hidden -> unarchive.
+  const archiveTools = []
+  const archiveToolCtx = {
+    tools: {
+      register: (definition) => {
+        archiveTools.push(definition)
+        return () => {}
+      },
+    },
+    get: (name) => name === 'workspaceRegistry'
+      ? { list: () => [{ id: 'ws-tool', title: 'Tool demo', path: 'E:\\tool-demo', sessionIds: [] }] }
+      : undefined,
+  }
+  try {
+    hostHalf.__test__.registerWorkspaceTools(archiveToolCtx)
+    const tool = archiveTools[0]
+    const archived = await tool.execute({ action: 'archive', workspaceId: 'ws-tool' })
+    check(archived.ok === true && archived.workspace?.workspaceId === 'ws-tool', 'workspace_archive archives a workspace')
+    const afterArchive = await tool.execute({ action: 'list' })
+    check(afterArchive.workspaces?.length === 1 && afterArchive.workspaces[0].archived === true, 'workspace_archive list reflects the archive')
+    const restored = await tool.execute({ action: 'unarchive', workspaceId: 'ws-tool' })
+    check(restored.ok === true && restored.removed === true, 'workspace_archive unarchives a workspace')
+    const ledger = await hostHalf.__test__.readArchiveLedger(process.env.DSH_HOME)
+    check(ledger.archived.length === 0, 'workspace_archive unarchive clears the ledger row')
+  } catch (error) {
+    fail('workspace_archive archives a workspace', String(error?.message ?? error))
+  }
+
   // A second table whose recycler is injectable. The real one hands bytes to
   // the OS bin; this stand-in MOVES them somewhere else instead, because a dry
   // run must never put anything in the user's recycle bin.
