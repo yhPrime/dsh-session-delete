@@ -342,9 +342,28 @@ async function main() {
       check(injections.includes(slot), `waits for the ${slot} slot`)
     }
     check(injections.includes('settings.section') === true, 'the archived-workspaces settings section is registered')
+    check(injections.includes('settings.section.icon') === true, 'the archived-workspaces section asks for a nav icon slot')
 
     const bySlot = Object.fromEntries(registrations.map(({ meta, component }) => [meta.name, { meta, component }]))
-    check(registrations.length === 3, 'registers exactly three slots', String(registrations.length))
+    check(registrations.length === 4, 'registers exactly four slots', String(registrations.length))
+
+    // The shell matches the icon to its section BY ID and ignores a mismatch,
+    // which shows up as a silently gearless row rather than an error.
+    const section = bySlot['settings.section']
+    const sectionIcon = bySlot['settings.section.icon']
+    check(
+      section !== undefined && sectionIcon !== undefined && sectionIcon.meta.id === section.meta.id,
+      'the nav icon registration reuses the section id',
+      sectionIcon?.meta.id,
+    )
+    if (sectionIcon !== undefined) {
+      // The element's type is the chosen icon COMPONENT; render it one step
+      // further to see the SVG the browser would actually mount.
+      const element = sectionIcon.component({ size: 20, active: true })
+      const glyph = typeof element?.type === 'function' ? element.type(element.props) : element
+      check(glyph?.type === 'svg' && glyph.props.width === 20, 'a host without the primitive gets the inline SVG at the asked size', String(glyph?.props?.width))
+      check(JSON.stringify(glyph).includes('M2.5 2.75h11'), 'the inline glyph is the archive box, not a generic gear')
+    }
     const menu = bySlot['sidebar.workspaces.session.menu.item']
     check(menu !== undefined && menu.meta.id === NAME, 'menu row uses the package-namespaced id', menu?.meta.id)
     check(menu !== undefined && menu.meta.order === 500, 'menu row sits after the shipped rows', String(menu?.meta.order))
@@ -366,6 +385,7 @@ async function main() {
       const primitivesStub = {
         MenuItemButton: (props) => ({ type: 'MenuItemButton', props: props ?? {}, children: props?.children ?? [] }),
         IconTrashOutlineRegular: (props) => ({ type: 'IconTrashOutlineRegular', props: props ?? {}, children: [] }),
+        IconArchiveOutlineMedium: (props) => ({ type: 'IconArchiveOutlineMedium', props: props ?? {}, children: [] }),
       }
       const official = entry.factory((specifier) => {
         if (specifier === 'react') return reactShim
@@ -382,6 +402,14 @@ async function main() {
         },
       }
       official.apply(officialCtx)
+      // The host primitive wins when present: same glyph the shell's own
+      // "archived sessions" row draws.
+      const officialIcon = officialRegistrations.find(({ meta }) => meta.name === 'settings.section.icon')
+      check(officialIcon !== undefined, 'primitives path: nav icon registered')
+      if (officialIcon !== undefined) {
+        const glyph = officialIcon.component({ size: 16 })
+        check(glyph.type === primitivesStub.IconArchiveOutlineMedium, 'nav icon uses the host archive primitive')
+      }
       const officialMenu = officialRegistrations.find(({ meta }) => meta.name === 'sidebar.workspaces.session.menu.item')
       check(officialMenu !== undefined, 'primitives path: menu row registered')
       if (officialMenu !== undefined) {
