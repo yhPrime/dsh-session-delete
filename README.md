@@ -45,6 +45,8 @@
 
 菜单项图标复用官方 `contextMenu.icon` 的 `workspace.archive` / `workspace.unarchive`，与「归档会话」同款。
 
+设置页「已归档工作区」的导航图标走 `settings.section.icon`（与 `settings.section` 使用同一个 id），优先取宿主的 `IconArchiveOutlineMedium`，宿主没有该导出时回退到内置的归档 SVG。
+
 **边界（如实说）：**
 
 - 这是**可见性**操作，不改变会话的归档状态，也不改工作区顺序；「已归档」只影响侧栏是否显示。
