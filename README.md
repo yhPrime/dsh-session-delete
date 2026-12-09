@@ -41,7 +41,7 @@
 | 1 | 工作区行「⋯」→「归档工作空间…」 | `contextMenus` 的 `workspace` target（官方 `workspace.rename` 100 / `workspace.delete` 300 之间） |
 | 2 | 写入归档清单 | `~/.dsh/storages/dsh-session-delete/archived-workspaces.json`，字段 `workspaceId / title / path / archivedAt` |
 | 3 | 客户端隐藏整组 | 按 `data-row-key="workspace:<id>"` 找到组头，向上找 `groupSection` 祖先，设 `display:none`；`MutationObserver` 在 React 重渲染后重放 |
-| 4 | 恢复 | 设置 →「已归档工作区」→「恢复工作区」，或归档提示里的「撤销」；只删清单项并移除隐藏样式 |
+| 4 | 恢复 | 设置 →「已归档工作区」→ 按标题/路径搜索 →「恢复」；或归档提示里的「撤销」；只删清单项并移除隐藏样式 |
 
 菜单项图标复用官方 `contextMenu.icon` 的 `workspace.archive` / `workspace.unarchive`，与「归档会话」同款。
 
